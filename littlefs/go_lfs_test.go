@@ -3,6 +3,7 @@
 package littlefs
 
 import (
+	"fmt"
 	"io"
 	"math/rand"
 	"os"
@@ -195,17 +196,37 @@ func TestDirectories(t *testing.T) {
 		check(t, err)
 		check(t, f.Close())
 	})
-	/*
-		t.Run("DirectoryIteration", func(t *testing.T) {
-			dir, err := fs.Open("/")
+	t.Run("DirectoryIteration", func(t *testing.T) {
+		const files = 20
+		check(t, fs.Mkdir("iter", 0777))
+		for i := 0; i < files; i++ {
+			f, err := fs.OpenFile(fmt.Sprintf("iter/%02d", i), os.O_CREATE|os.O_WRONLY)
 			check(t, err)
-			defer check(t, dir.Close())
-			infos, err := dir.Readdir(0)
-			if err != nil {
-
+			check(t, f.Close())
+		}
+		for _, n := range []int{0, 8} {
+			dir, err := fs.Open("iter")
+			check(t, err)
+			seen := map[string]bool{}
+			for {
+				infos, err := dir.Readdir(n)
+				if n > 0 && len(infos) > n {
+					t.Fatalf("Readdir(%d) returned %d entries", n, len(infos))
+				}
+				for _, info := range infos {
+					seen[info.Name()] = true
+				}
+				if n <= 0 || err == io.EOF {
+					break
+				}
+				check(t, err)
 			}
-		})
-	*/
+			check(t, dir.Close())
+			if len(seen) != files {
+				t.Fatalf("Readdir(%d) found %d of %d files", n, len(seen), files)
+			}
+		}
+	})
 	t.Run("DirectoryFailures", func(t *testing.T) {
 
 	})
