@@ -6,7 +6,6 @@ package littlefs
 import "C"
 
 import (
-	"errors"
 	"io"
 	"io/fs"
 	"os"
@@ -410,17 +409,19 @@ func (f *File) IsDir() bool {
 	return f.typ == fileTypeDir
 }
 
+// Readdir follows os.File.Readdir: with n > 0 it returns at most n entries
+// and io.EOF at the end of the directory; with n <= 0 it returns all of them.
 func (f *File) Readdir(n int) (infos []os.FileInfo, err error) {
-	if n > 0 {
-		return nil, errors.New("n > 0 is not supported yet")
-	}
 	if !f.IsDir() {
 		return nil, errNotDir
 	}
-	for {
-		var info C.struct_lfs_info
+	var info C.struct_lfs_info // one for all entries: it holds LFS_NAME_MAX+1 bytes
+	for n <= 0 || len(infos) < n {
 		i := C.lfs_dir_read(f.lfs.lfs, f.dirptr(), &info)
 		if i == 0 {
+			if n > 0 && len(infos) == 0 {
+				err = io.EOF
+			}
 			return
 		}
 		if i < 0 {
@@ -437,6 +438,7 @@ func (f *File) Readdir(n int) (infos []os.FileInfo, err error) {
 			name: name,
 		})
 	}
+	return
 }
 
 func errval(errno C.int) error {
