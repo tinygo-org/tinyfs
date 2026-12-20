@@ -48,6 +48,7 @@
 #define MAX_FAT12   0xFF5           /* Max FAT12 clusters (differs from specs, but right for real DOS/Windows behavior) */
 #define MAX_FAT16   0xFFF5          /* Max FAT16 clusters (differs from specs, but right for real DOS/Windows behavior) */
 #define MAX_FAT32   0x0FFFFFF5      /* Max FAT32 clusters (not specified, practical limit) */
+#define MKFS_MAX_FAT16 0xFFF4       /* Max FAT16 clusters created by f_mkfs (fatgen103, FAT Type Determination) */
 #define MAX_EXFAT   0x7FFFFFFD      /* Max exFAT clusters (differs from specs, implementation limit) */
 
 
@@ -5690,7 +5691,7 @@ FRESULT f_mkfs (
                 }
             }
             if (fmt == FS_FAT16) {
-                if (n_clst > MAX_FAT16) {   /* Too many clusters for FAT16 */
+                if (n_clst > MKFS_MAX_FAT16) {  /* Too many clusters for FAT16 */
                     if (au == 0 && (pau * 2) <= 64) {
                         au = pau * 2; continue;     /* Adjust cluster size and retry */
                     }
