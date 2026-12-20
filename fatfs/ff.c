@@ -3242,6 +3242,9 @@ static FRESULT find_volume (    /* FR_OK(0): successful, !=0: an error occurred 
 
         fasize = ld_word(fs->win + BPB_FATSz16);        /* Number of sectors per FAT */
         if (fasize == 0) fasize = ld_dword(fs->win + BPB_FATSz32);
+        /* CVE-2026-6682, FatFs R0.16 patch-2 (https://elm-chan.org/fsw/ff/patches.html) */
+        /* with ">", because MAX_FAT32 clusters need exactly 0x200000 FAT sectors */
+        if (fasize > 0x200000) return FR_NO_FILESYSTEM;
         fs->fsize = fasize;
 
         fs->n_fats = fs->win[BPB_NumFATs];              /* Number of FATs */
